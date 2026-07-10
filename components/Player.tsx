@@ -9,7 +9,7 @@ const Player = () => {
   const player = usePlayer();
   const { song } = useGetSongById(player.activeId);
 
-  const songUrl = useLoadSong(song ?? null); // ✅ aman, hook selalu dipanggil
+  const songUrl = useLoadSong(song ?? null);
 
   if (!song || !songUrl || !player.activeId) {
     return null;
@@ -17,7 +17,11 @@ const Player = () => {
 
   return (
     <div className="fixed bottom-0 bg-black backdrop-shadow-md w-full py-1 px-1">
-      <PlayerContent song={song} songUrl={songUrl} key={songUrl} songs={[]} />
+      <PlayerContent
+        song={song}
+        songUrl={songUrl}
+        key={songUrl}
+      />
     </div>
   );
 };

@@ -1,28 +1,68 @@
-// hooks/useLoadSongUrl.ts
+"use client";
+
 import { useEffect, useState } from "react";
 
-const useLoadSongUrl = (song: { song_path?: string } | null) => {
+interface Song {
+  song_path?: string | null;
+}
+
+const useLoadSongUrl = (song: Song | null) => {
   const [url, setUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!song?.song_path) return;
+    const songPath = song?.song_path;
+
+    if (!songPath) {
+      setUrl(null);
+      setLoading(false);
+      return;
+    }
 
     const fetchUrl = async () => {
       try {
-        const res = await fetch(
-          `/api/minio/getUrl?bucket=songs&object=${encodeURIComponent(song.song_path)}&expiresIn=300`
+        setLoading(true);
+
+        const response = await fetch(
+          `/api/minio/getUrl?bucket=songs&object=${encodeURIComponent(
+            songPath
+          )}&expiresIn=300`
         );
-        const data = await res.json();
-        setUrl(data.url);
-      } catch (err) {
-        console.error("❌ Failed to load song URL:", err);
+
+        if (!response.ok) {
+          throw new Error("Gagal mengambil URL lagu dari MinIO");
+        }
+
+        const data = await response.json();
+
+        if (data?.url) {
+          setUrl(data.url);
+        } else {
+          setUrl(null);
+        }
+
+      } catch (error) {
+        console.error(
+          "❌ Failed to load song URL:",
+          error
+        );
+
+        setUrl(null);
+
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchUrl();
+
   }, [song?.song_path]);
 
-  return url;
+
+  return {
+    url,
+    loading,
+  };
 };
 
 export default useLoadSongUrl;

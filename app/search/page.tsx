@@ -1,5 +1,3 @@
-//app/search/page.tsx
-
 import Header from "@/components/Header";
 import SearchInput from "@/components/SearchInput";
 import SearchContent from "./components/SearchContent";
@@ -9,17 +7,19 @@ import getArtistsByTitle from "@/actions/getArtistsByTitle";
 export const revalidate = 0;
 
 interface SearchPageProps {
-  searchParams: {
+  searchParams: Promise<{
     title?: string;
     author?: string;
-  };
+  }>;
 }
 
 const Search = async ({ searchParams }: SearchPageProps) => {
   try {
     // Ambil query dari URL
-    const title = searchParams?.title?.toLowerCase() || "";
-    const author = searchParams?.author?.toLowerCase() || "";
+    const params = await searchParams;
+
+    const title = params?.title?.toLowerCase() || "";
+    const author = params?.author?.toLowerCase() || "";
 
     // Ambil data dari Supabase berdasarkan query
     const [songs, artists] = await Promise.all([
@@ -32,6 +32,7 @@ const Search = async ({ searchParams }: SearchPageProps) => {
         <Header>
           <SearchInput />
         </Header>
+
         <div className="w-full flex-1">
           <SearchContent songs={songs} artists={artists} />
         </div>
@@ -39,6 +40,7 @@ const Search = async ({ searchParams }: SearchPageProps) => {
     );
   } catch (error) {
     console.error("Kesalahan dalam pengambilan data:", error);
+
     return (
       <div className="h-full w-full flex items-center justify-center">
         <p className="text-red-500">

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 
 const getFavoriteCount = async (): Promise<number> => {
     const supabase = createServerComponentClient({
-        cookies: cookies(),
+        cookies: cookies,
     });
 
     // Get the current session
