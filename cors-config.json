@@ -1,0 +1,9 @@
+[
+  {
+    "AllowedOrigins": ["*"],  // Gantilah "*" dengan domain aplikasi Anda jika lebih aman
+    "AllowedMethods": ["GET", "POST", "PUT"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3000
+  }
+]

@@ -1,0 +1,38 @@
+/* Pastikan container progress bar mengambil lebar penuh */
+.flex-container {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    width: 100%;
+}
+
+/* Background progress bar */
+.progress-bar {
+    flex: 1;
+    background-color: #e0e0e0; /* Warna latar belakang abu-abu muda */
+    height: 8px; /* Bar sedikit lebih tebal */
+    border-radius: 4px; /* Sudut yang membulat */
+    position: relative;
+}
+
+/* Fill progress bar */
+.progress-bar-fill {
+    background-color: #4caf50; /* Warna hijau */
+    height: 100%;
+    border-radius: 4px; /* Sudut yang membulat */
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+/* Label waktu */
+.time-label {
+    margin-left: 8px;
+    color: #ffffff; /* Warna teks putih */
+    font-size: 12px; /* Ukuran font kecil */
+}
+
+/* Spasi antara progress bar dan label waktu */
+.flex-container > span {
+    margin-left: 8px;
+}

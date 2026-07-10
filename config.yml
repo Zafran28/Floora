@@ -1,0 +1,7 @@
+tunnel: 4547f048-dcd8-4cb5-969c-99867c7de9b1
+credentials-file: C:\Users\user\.cloudflared\4547f048-dcd8-4cb5-969c-99867c7de9b1.json
+
+ingress:
+  - hostname: app.domainkamu.com
+    service: http://localhost:3000
+  - service: http_status:404

@@ -1,0 +1,220 @@
+/* =========================
+   MEDIA ITEM MOBILE
+========================= */
+.media-item-mobile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  flex-direction: row-reverse;
+  margin-bottom: 30px;
+}
+
+.media-item-mobile img {
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.media-item-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex-grow: 1;
+}
+
+.media-item-title {
+  font-size: 14px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.media-item-artist {
+  font-size: 12px;
+  color: #ccc;
+}
+
+/* =========================
+   PLAYER CONTROLS (FIXED FULL SCREEN)
+========================= */
+.playerControls {
+  position: fixed;
+  inset: 0;              /* 🔥 FULL SCREEN FIX */
+  width: 100%;
+  background-color: #000;
+  transform: translateY(100%);
+  transition: transform 0.3s ease-in-out;
+  z-index: 50;
+}
+
+.playerControls.show {
+  transform: translateY(0);
+}
+
+/* =========================
+   PLAYER CONTROL BUTTONS
+========================= */
+.playerControlsContent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+}
+
+/* =========================
+   UTILITIES
+========================= */
+.text-neutral-400 {
+  color: #a0a0a0;
+}
+
+.text-neutral-400:hover {
+  color: #fff;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.bg-white {
+  background-color: #000;
+}
+
+.text-black {
+  color: #fff;
+}
+
+.rounded-full {
+  border-radius: 9999px;
+}
+
+.transition {
+  transition: all 0.3s ease;
+}
+
+.h-10, .w-10 {
+  height: 2.5rem;
+  width: 2.5rem;
+}
+
+.p-1 {
+  padding: 0.25rem;
+}
+
+/* =========================
+   CLOSE BUTTON
+========================= */
+.hideControlsButton {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  cursor: pointer;
+  color: #fff;
+  font-size: 18px;
+}
+
+/* =========================
+   LYRICS CONTAINER
+========================= */
+.lyricsContainer {
+  margin-top: 12px;
+  padding: 12px;
+  width: 100%;
+  max-height: 180px;
+  overflow-y: auto;
+  background: rgba(0,0,0,0.4);
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+}
+
+.lyricsInner {
+  padding-right: 6px;
+}
+
+.lyricLine {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #fff;
+  text-align: center;
+  opacity: 0.9;
+}
+
+/* =========================
+   MEDIA ITEM LIRIK (FIX DUPLICATE)
+========================= */
+.media-item-lirik {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  text-align: center;
+}
+
+.media-item-lirik img {
+  width: 300px;
+  height: 300px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.media-item-lirik-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.media-item-lirik-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.media-item-lirik-artist {
+  font-size: 14px;
+  color: #ccc;
+}
+
+/* =========================
+   ANIMATION (CLEAN)
+========================= */
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+.slide-up {
+  animation: slideUp 0.3s ease-out forwards;
+}
+
+.slide-down {
+  animation: slideDown 0.3s ease-in forwards;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 768px) {
+  .playerControlsContent {
+    gap: 1rem;
+  }
+
+  .h-10, .w-10 {
+    height: 2rem;
+    width: 2rem;
+  }
+}

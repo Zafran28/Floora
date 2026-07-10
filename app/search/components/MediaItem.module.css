@@ -1,0 +1,83 @@
+/* MediaItem.module.css */
+
+/* Container styling */
+.container {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+    cursor: pointer;
+    border-radius: 0.5rem;
+    background-color: #202020;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.2s ease;
+}
+
+/* Container hover effect */
+.container:hover {
+    background-color: #000000;
+}
+
+/* Image wrapper styling */
+.imageWrapper {
+    position: relative;
+    width: 100%;
+    height: 200px; /* Adjust height for mobile */
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+/* Title section styling */
+.titleSection {
+    margin-top: 0.5rem;
+}
+
+/* Title styling */
+.title {
+    font-size: 1rem; /* Smaller font size for mobile */
+    font-weight: bold;
+    color: #fcf9f9;
+    margin-bottom: 0.25rem;
+}
+
+/* Artist name styling */
+.artistName {
+    font-size: 0.875rem; /* Slightly smaller font size for artist name */
+    color: #fcf9f9;
+}
+
+/* Adjustments for mobile screens */
+@media (max-width: 640px) {
+    .container {
+        padding: 0.5rem;
+        border-radius: 0.25rem;
+    }
+
+    .imageWrapper {
+        position: relative;
+        width: 100%;
+        height: 180px; /* Adjust height for mobile */
+        border-radius: 0.5rem;
+        overflow: hidden;
+    }
+
+    .title {
+        font-size: 0.875rem; /* Smaller title for mobile */
+    }
+
+    .artistName {
+        font-size: 0.75rem; /* Smaller artist name for mobile */
+    }
+}
+
+.playButtonWrapper {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.imageWrapper:hover .playButtonWrapper {
+    opacity: 1;
+}
