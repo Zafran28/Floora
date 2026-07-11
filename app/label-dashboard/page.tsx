@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { createClient } from "@/lib/supabase/client";
 
 // ================= MODALS =================
 import useArtistModal from "@/hooks/useArtistModal";
@@ -15,7 +15,7 @@ import useAlbumModal from "@/hooks/useAlbumModal";
 import AlbumModal from "@/components/AlbumsModal";
 
 export default function ArtistDashboardPage() {
-  const supabase = createClientComponentClient();
+ const supabase = createClient();
   const router = useRouter();
 
   // ================= MODALS =================

@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { createClient } from "@/lib/supabase/client";
 
 import useAdmin from "@/hooks/useAdmin";
 import useLabel from "@/hooks/useLabel";
 import { useLabelRequests, LabelRequest } from "@/hooks/useLabelRequests";
 
 export default function ProfilePage() {
-  const supabase = createClientComponentClient();
+  const supabase = createClient();
   const router = useRouter();
-
+  
   const { isAdmin, loading: loadingAdmin } = useAdmin();
   const { isLabel, loading: loadingLabel } = useLabel();
   const { requests, loading: loadingRequests, approveRequest, rejectRequest } = useLabelRequests();
