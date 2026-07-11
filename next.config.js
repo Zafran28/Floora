@@ -1,8 +1,12 @@
 /** @type {import('next').NextConfig} */
+
 const nextConfig = {
   reactStrictMode: true,
 
   images: {
+    // Signed URL MinIO langsung dipakai
+    unoptimized: true,
+
     remotePatterns: [
       // GitHub avatar
       {
@@ -10,50 +14,32 @@ const nextConfig = {
         hostname: "avatars.githubusercontent.com",
       },
 
-      // Supabase Storage (FIXED PROJECT URL)
+      // Supabase Storage
       {
         protocol: "https",
         hostname: "vzkurwmhhacgfpbxaatk.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
 
-      // MinIO lokal (127.0.0.1)
-      {
-        protocol: "http",
-        hostname: "127.0.0.1",
-        port: "9000",
-        pathname: "/images/**",
-      },
-
-      // MinIO localhost
-      {
-        protocol: "http",
-        hostname: "localhost",
-        port: "9000",
-        pathname: "/images/**",
-      },
-
-      // MinIO LAN
-      {
-        protocol: "http",
-        hostname: "192.168.1.9",
-        port: "9000",
-        pathname: "/images/**",
-      },
-
-      // Cloudflare tunnel
+      // Cloudflare Tunnel - MinIO
       {
         protocol: "https",
-        hostname: "mouth-refine-organize-small.trycloudflare.com",
-        pathname: "/images/**",
+        hostname: "riding-tricks-techno-freelance.trycloudflare.com",
+        pathname: "/**",
       },
 
-      // UI Avatars
+      // UI Avatar generator
       {
         protocol: "https",
         hostname: "ui-avatars.com",
       },
     ],
+  },
+
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
   },
 };
 
