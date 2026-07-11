@@ -15,6 +15,13 @@ const MINIO_ACCESS_KEY =
 const MINIO_SECRET_KEY =
   process.env.MINIO_SECRET_KEY || "Floora@2026";
 
+const PUBLIC_MINIO_URL =
+  process.env.NEXT_PUBLIC_MINIO_PUBLIC_URL;
+
+
+// ==============================
+// MINIO CLIENT LOCAL
+// ==============================
 
 export const minioClient = new Client({
   endPoint: MINIO_ENDPOINT,
@@ -26,11 +33,42 @@ export const minioClient = new Client({
 
 
 // ==============================
-// PUBLIC URL
+// UPLOAD URL
 // ==============================
 
-const PUBLIC_MINIO_URL =
-  process.env.NEXT_PUBLIC_MINIO_PUBLIC_URL;
+export async function getUploadUrl(
+  bucket: string,
+  objectName: string,
+  expiresInSec = 300
+) {
+  try {
+
+    const url = await minioClient.presignedPutObject(
+      bucket,
+      objectName,
+      expiresInSec
+    );
+
+
+    return url.replace(
+      `http://${MINIO_ENDPOINT}:${MINIO_PORT}`,
+      PUBLIC_MINIO_URL!
+    );
+
+
+  } catch (err) {
+
+    console.error(
+      "❌ MinIO upload URL error:",
+      err
+    );
+
+    throw new Error(
+      "Failed to generate upload URL"
+    );
+  }
+}
+
 
 
 // ==============================
@@ -44,13 +82,20 @@ export async function getDownloadUrl(
 ) {
   try {
 
-    // buat URL langsung dari public endpoint
     const publicClient = new Client({
-      endPoint: new URL(PUBLIC_MINIO_URL!).hostname,
+
+      endPoint: new URL(
+        PUBLIC_MINIO_URL!
+      ).hostname,
+
       port: 443,
+
       useSSL: true,
+
       accessKey: MINIO_ACCESS_KEY,
+
       secretKey: MINIO_SECRET_KEY,
+
     });
 
 
@@ -74,5 +119,6 @@ export async function getDownloadUrl(
     throw new Error(
       "Failed to generate download URL"
     );
+
   }
 }
