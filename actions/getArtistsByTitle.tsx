@@ -1,31 +1,57 @@
+"use server";
+
 import { Artists } from "@/types";
-import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
 import { cookies } from "next/headers";
+import { createServerClient } from "@supabase/ssr";
 import getArtists from "./getArtists";
 
 const getArtistsByTitle = async (title: string): Promise<Artists[]> => {
-  const supabase = createServerComponentClient({
-    cookies: cookies,
-  });
+  const cookieStore = await cookies();
 
-  if (!title) {
-    const allArtists = await getArtists();
-    return allArtists;
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              cookieStore.set(name, value, options);
+            });
+          } catch {
+            // Server Component tidak bisa set cookie
+          }
+        },
+      },
+    }
+  );
+
+  try {
+    if (!title || title.trim() === "") {
+      const allArtists = await getArtists();
+      return allArtists;
+    }
+
+    const { data, error } = await supabase
+      .from("artists")
+      .select("*")
+      .ilike("author", `%${title}%`)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Kesalahan saat mengambil artis:", error.message);
+      return [];
+    }
+
+    return (data as Artists[]) || [];
+  } catch (err) {
+    console.error("Error mencari artis:", err);
+    return [];
   }
-
-  const { data, error } = await supabase
-    .from("artists")
-    .select("*")
-    .ilike("author", `%${title}%`) // ← Ganti "title" ke "author"
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.log("Kesalahan saat mengambil artis:", error);
-  } else {
-    console.log("Artis yang ditemukan:", data);
-  }
-
-  return (data as any) || [];
 };
 
 export default getArtistsByTitle;
