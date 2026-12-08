@@ -1,6 +1,11 @@
+
 "use client";
 
-import { useSessionContext, useSupabaseClient } from "@supabase/auth-helpers-react";
+import {
+  useSessionContext,
+  useSupabaseClient,
+} from "@supabase/auth-helpers-react";
+
 import { useRouter } from "next/navigation";
 import useAuthModal from "@/hooks/useAuthModal";
 import { useEffect } from "react";
@@ -15,7 +20,6 @@ const AuthModal = () => {
   const { session } = useSessionContext();
   const { onClose, isOpen } = useAuthModal();
 
-  // ✅ hook ini akan cek sendiri apakah user sudah login
   useRegisterDevice();
 
   useEffect(() => {
@@ -33,16 +37,61 @@ const AuthModal = () => {
 
   return (
     <Modal
-      title="Welcome Back"
-      description="Authenticate yourself using the following providers"
+      title="Selamat Datang Kembali"
+      description="Masuk ke akun Floora Music Anda dan nikmati musik favorit."
       isOpen={isOpen}
       onChange={handleChange}
     >
       <Auth
         theme="dark"
         magicLink
-        providers={["github"]}
+        providers={["google", "github"]}
         supabaseClient={supabaseClient}
+        localization={{
+          variables: {
+            sign_in: {
+              email_label: "Alamat email",
+              password_label: "Kata sandi",
+              button_label: "Masuk",
+              loading_button_label: "Sedang masuk...",
+              social_provider_text: "Masuk dengan {{provider}}",
+              link_text: "Sudah punya akun? Masuk",
+            },
+
+            sign_up: {
+              email_label: "Alamat email",
+              password_label: "Buat kata sandi",
+              button_label: "Daftar",
+              loading_button_label: "Sedang mendaftar...",
+              social_provider_text: "Daftar dengan {{provider}}",
+              link_text: "Belum punya akun? Daftar",
+            },
+
+            forgotten_password: {
+              email_label: "Alamat email",
+              button_label: "Kirim instruksi pemulihan",
+              loading_button_label: "Mengirim...",
+              link_text: "Lupa kata sandi?",
+              confirmation_text:
+                "Silakan periksa email untuk petunjuk pemulihan kata sandi.",
+            },
+
+            magic_link: {
+              email_input_label: "Alamat email",
+              button_label: "Kirim tautan masuk",
+              loading_button_label: "Mengirim tautan...",
+              link_text: "Kirim tautan masuk melalui email",
+              confirmation_text:
+                "Tautan masuk telah dikirim. Silakan periksa email Anda.",
+            },
+
+            verify_otp: {
+              email_input_label: "Alamat email",
+              button_label: "Verifikasi",
+              loading_button_label: "Memverifikasi...",
+            },
+          },
+        }}
         appearance={{
           theme: ThemeSupa,
           variables: {
@@ -50,6 +99,10 @@ const AuthModal = () => {
               colors: {
                 brand: "rgb(64, 64, 64)",
                 brandAccent: "rgb(34, 197, 94)",
+              },
+              radii: {
+                borderRadiusButton: "8px",
+                inputBorderRadius: "8px",
               },
             },
           },

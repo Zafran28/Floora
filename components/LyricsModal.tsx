@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
@@ -33,9 +34,11 @@ const splitLyricsIntoLines = (lyrics: string) =>
 const parseLRC = (text: string) => {
   const rows = text.split("\n");
 
-  const parsed = rows
+  return rows
     .map((row, index) => {
-      const match = row.match(/\[(\d+):(\d+\.\d+)\](.*)/);
+      const match = row.match(
+        /^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/
+      );
 
       if (!match) return null;
 
@@ -52,9 +55,8 @@ const parseLRC = (text: string) => {
         end_ms: start_ms + 3000,
       };
     })
-    .filter(Boolean);
-
-  return parsed;
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+    .filter((item) => item.line.length > 0);
 };
 
 // ==========================
@@ -73,10 +75,8 @@ const LyricModal = () => {
   const [selectedArtistId, setSelectedArtistId] = useState("");
 
   const [label, setLabel] = useState<any>(null);
+  const [labelLoading, setLabelLoading] = useState(true);
 
-  // ==========================
-  // SYNCED LYRICS STATE
-  // ==========================
   const [syncedLyricsData, setSyncedLyricsData] =
     useState<any[]>([]);
 
@@ -99,6 +99,125 @@ const LyricModal = () => {
   });
 
   // ==========================
+  // AUTO LOAD LABEL
+  // ==========================
+  useEffect(() => {
+    let active = true;
+
+    const loadLabel = async () => {
+      if (!user?.id) {
+        if (active) {
+          setLabel(null);
+          setLabelLoading(false);
+        }
+        return;
+      }
+
+      setLabelLoading(true);
+
+      try {
+        const { data, error } = await supabaseClient
+          .from("labels")
+          .select("id, name")
+          .eq("owner_id", user.id)
+          .maybeSingle();
+
+        if (error) {
+          console.error("LABEL ERROR DETAIL:", {
+            message: error.message,
+            details: error.details,
+            hint: error.hint,
+            code: error.code,
+          });
+
+          if (active) setLabel(null);
+          return;
+        }
+
+        if (active) {
+          setLabel(data);
+          console.log("LABEL DATA:", data);
+        }
+      } catch (error) {
+        console.error("LABEL FETCH FAILED:", error);
+
+        if (active) setLabel(null);
+      } finally {
+        if (active) setLabelLoading(false);
+      }
+    };
+
+    loadLabel();
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, supabaseClient]);
+
+  // ==========================
+  // LOAD ARTISTS
+  // ==========================
+  useEffect(() => {
+    let active = true;
+
+    const loadArtists = async () => {
+      if (!user?.id) return;
+
+      const { data, error } = await supabaseClient
+        .from("artists")
+        .select("id, author")
+        .eq("user_id", user.id);
+
+      if (error) {
+        console.error("ARTISTS ERROR:", error);
+        return;
+      }
+
+      if (active) setArtists(data || []);
+    };
+
+    loadArtists();
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, supabaseClient]);
+
+  // ==========================
+  // LOAD SONGS
+  // ==========================
+  const loadSongs = useCallback(
+    async (artistId: string) => {
+      if (!artistId) {
+        setSongs([]);
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from("songs")
+        .select("id, title")
+        .eq("artist_id", artistId);
+
+      if (error) {
+        console.error("SONGS ERROR:", error);
+        toast.error("Failed load songs");
+        return;
+      }
+
+      setSongs(data || []);
+    },
+    [supabaseClient]
+  );
+
+  useEffect(() => {
+    if (selectedArtistId) {
+      loadSongs(selectedArtistId);
+    } else {
+      setSongs([]);
+    }
+  }, [selectedArtistId, loadSongs]);
+
+  // ==========================
   // HANDLE LRC UPLOAD
   // ==========================
   const handleLrcUpload = async (
@@ -110,7 +229,6 @@ const LyricModal = () => {
 
     try {
       const text = await file.text();
-
       const parsed = parseLRC(text);
 
       if (!parsed.length) {
@@ -119,87 +237,16 @@ const LyricModal = () => {
       }
 
       setSyncedLyricsData(parsed);
-
       setValue("synced", true);
 
       toast.success("Synced lyrics loaded");
 
       console.log("SYNCED PARSED:", parsed);
-    } catch (err) {
-      console.error(err);
+    } catch (error) {
+      console.error("LRC ERROR:", error);
       toast.error("Failed parse LRC");
     }
   };
-
-  // ==========================
-  // AUTO LOAD LABEL
-  // ==========================
-  useEffect(() => {
-    const loadLabel = async () => {
-      if (!user?.id) return;
-
-      const { data, error } = await supabaseClient
-        .from("labels")
-        .select("id, name")
-        .eq("owner_id", user.id)
-        .single();
-
-      if (error) {
-        console.error("LABEL ERROR:", error);
-        setLabel(null);
-        return;
-      }
-
-      setLabel(data);
-    };
-
-    loadLabel();
-  }, [user, supabaseClient]);
-
-  // ==========================
-  // LOAD ARTISTS
-  // ==========================
-  useEffect(() => {
-    const loadArtists = async () => {
-      if (!user?.id) return;
-
-      const { data, error } = await supabaseClient
-        .from("artists")
-        .select("id, author")
-        .eq("user_id", user.id);
-
-      if (!error) setArtists(data || []);
-    };
-
-    loadArtists();
-  }, [user, supabaseClient]);
-
-  // ==========================
-  // LOAD SONGS
-  // ==========================
-  const loadSongs = useCallback(
-    async (artistId: string) => {
-      if (!artistId) return;
-
-      const { data, error } = await supabaseClient
-        .from("songs")
-        .select("id, title")
-        .eq("artist_id", artistId);
-
-      if (error) {
-        toast.error("Failed load songs");
-        return;
-      }
-
-      setSongs(data || []);
-    },
-    [supabaseClient]
-  );
-
-  useEffect(() => {
-    if (selectedArtistId) loadSongs(selectedArtistId);
-    else setSongs([]);
-  }, [selectedArtistId, loadSongs]);
 
   // ==========================
   // SUBMIT
@@ -211,21 +258,24 @@ const LyricModal = () => {
         return;
       }
 
-      if (!values.song_id || !values.lyrics) {
+      if (!values.song_id || !values.lyrics?.trim()) {
         toast.error("Song & lyrics required");
         return;
       }
 
+      if (labelLoading) {
+        toast.error("Please wait, loading label...");
+        return;
+      }
+
       if (!label?.id) {
-        toast.error(
-          "Label not found. Create label first."
-        );
+        toast.error("Label not found. Create label first.");
         return;
       }
 
       const songId = Number(values.song_id);
 
-      if (!songId) {
+      if (!Number.isFinite(songId) || songId <= 0) {
         toast.error("Invalid song");
         return;
       }
@@ -261,15 +311,14 @@ const LyricModal = () => {
             .single();
 
         if (error) {
-          console.error("SUPABASE ERROR:", error);
+          console.error("LYRICS INSERT ERROR:", error);
           throw error;
         }
 
         // ==========================
         // INSERT LYRIC LINES
         // ==========================
-        const lines =
-          splitLyricsIntoLines(values.lyrics);
+        const lines = splitLyricsIntoLines(values.lyrics);
 
         if (lines.length > 0) {
           const { error: lineError } =
@@ -277,48 +326,38 @@ const LyricModal = () => {
               .from("lyrics_lines")
               .insert(
                 lines.map((line, index) => {
-                  const synced =
-                    syncedLyricsData[index];
+                  const synced = syncedLyricsData[index];
 
                   return {
                     lyric_id: lyricData.id,
                     line: line.line,
                     line_order: line.line_order,
-                    start_ms:
-                      synced?.start_ms || 0,
-                    end_ms:
-                      synced?.end_ms || 0,
+                    start_ms: synced?.start_ms ?? 0,
+                    end_ms: synced?.end_ms ?? 0,
                   };
                 })
               );
 
           if (lineError) {
-            console.error(
-              "LINES ERROR:",
-              lineError
-            );
+            console.error("LINES ERROR:", lineError);
+            throw lineError;
           }
         }
 
-        toast.success(
-          "Lyrics saved successfully"
-        );
+        toast.success("Lyrics saved successfully");
 
         reset();
-
         setSyncedLyricsData([]);
-
         setSelectedArtistId("");
+        setSongs([]);
 
         lyricModal.onClose();
-
         router.refresh();
-      } catch (err: any) {
-        console.error("FULL ERROR:", err);
+      } catch (error: any) {
+        console.error("FULL ERROR:", error);
 
         toast.error(
-          err?.message ||
-            "Failed save lyrics"
+          error?.message || "Failed save lyrics"
         );
       } finally {
         setIsLoading(false);
@@ -341,25 +380,27 @@ const LyricModal = () => {
         onSubmit={handleSubmit(onSubmit)}
         className="flex flex-col gap-y-4"
       >
+        {/* LABEL STATUS */}
+        <div className="text-xs text-neutral-400">
+          {labelLoading
+            ? "Loading label..."
+            : label
+              ? `Label: ${label.name}`
+              : "Label not found"}
+        </div>
+
         {/* ARTIST */}
         <select
           value={selectedArtistId}
           onChange={(e) =>
-            setSelectedArtistId(
-              e.target.value
-            )
+            setSelectedArtistId(e.target.value)
           }
           className="w-full p-2 bg-neutral-900 border rounded"
         >
-          <option value="">
-            Select Artist
-          </option>
+          <option value="">Select Artist</option>
 
           {artists.map((a) => (
-            <option
-              key={a.id}
-              value={a.id}
-            >
+            <option key={a.id} value={a.id}>
               {a.author}
             </option>
           ))}
@@ -373,15 +414,10 @@ const LyricModal = () => {
           disabled={!selectedArtistId}
           className="w-full p-2 bg-neutral-900 border rounded"
         >
-          <option value="">
-            Select Song
-          </option>
+          <option value="">Select Song</option>
 
           {songs.map((s) => (
-            <option
-              key={s.id}
-              value={s.id}
-            >
+            <option key={s.id} value={s.id}>
               {s.title}
             </option>
           ))}
@@ -392,18 +428,10 @@ const LyricModal = () => {
           {...register("language")}
           className="w-full p-2 bg-neutral-900 border rounded"
         >
-          <option value="id">
-            Indonesian
-          </option>
-          <option value="en">
-            English
-          </option>
-          <option value="jp">
-            Japanese
-          </option>
-          <option value="kr">
-            Korean
-          </option>
+          <option value="id">Indonesian</option>
+          <option value="en">English</option>
+          <option value="jp">Japanese</option>
+          <option value="kr">Korean</option>
         </select>
 
         {/* WRITER */}
@@ -426,10 +454,7 @@ const LyricModal = () => {
             type="checkbox"
             checked={watch("synced")}
             onChange={(e) =>
-              setValue(
-                "synced",
-                e.target.checked
-              )
+              setValue("synced", e.target.checked)
             }
           />
           Synced Lyrics
@@ -449,13 +474,9 @@ const LyricModal = () => {
               className="w-full text-sm text-white"
             />
 
-            {syncedLyricsData.length >
-              0 && (
+            {syncedLyricsData.length > 0 && (
               <p className="text-xs text-green-500">
-                {
-                  syncedLyricsData.length
-                }{" "}
-                synced lines loaded
+                {syncedLyricsData.length} synced lines loaded
               </p>
             )}
           </div>
@@ -467,10 +488,7 @@ const LyricModal = () => {
             type="checkbox"
             checked={watch("explicit")}
             onChange={(e) =>
-              setValue(
-                "explicit",
-                e.target.checked
-              )
+              setValue("explicit", e.target.checked)
             }
           />
           Explicit Content
@@ -489,11 +507,13 @@ const LyricModal = () => {
         {/* SUBMIT */}
         <Button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || labelLoading}
         >
           {isLoading
             ? "Saving..."
-            : "Save Lyrics"}
+            : labelLoading
+              ? "Loading Label..."
+              : "Save Lyrics"}
         </Button>
       </form>
     </ModalLyrics>

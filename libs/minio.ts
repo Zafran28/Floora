@@ -1,124 +1,100 @@
+
 import { Client } from "minio";
 
+// =========================================================
+// MINIO CONFIGURATION
+// =========================================================
+
 const MINIO_ENDPOINT =
-  process.env.MINIO_ENDPOINT || "127.0.0.1";
+  process.env.MINIO_ENDPOINT || "s3.floora.my.id";
 
 const MINIO_PORT =
-  Number(process.env.MINIO_PORT) || 9000;
+  Number(process.env.MINIO_PORT || 443);
 
 const MINIO_USE_SSL =
   process.env.MINIO_USE_SSL === "true";
 
 const MINIO_ACCESS_KEY =
-  process.env.MINIO_ACCESS_KEY || "adminfloora";
+  process.env.MINIO_ACCESS_KEY;
 
 const MINIO_SECRET_KEY =
-  process.env.MINIO_SECRET_KEY || "Floora@2026";
+  process.env.MINIO_SECRET_KEY;
 
-const PUBLIC_MINIO_URL =
-  process.env.NEXT_PUBLIC_MINIO_PUBLIC_URL;
+const MINIO_REGION =
+  process.env.MINIO_REGION || "us-east-1";
 
+// Validasi konfigurasi
+if (!MINIO_ACCESS_KEY || !MINIO_SECRET_KEY) {
+  throw new Error(
+    "MINIO_ACCESS_KEY or MINIO_SECRET_KEY is missing"
+  );
+}
 
-// ==============================
-// MINIO CLIENT LOCAL
-// ==============================
+// =========================================================
+// MINIO CLIENT
+// =========================================================
 
 export const minioClient = new Client({
   endPoint: MINIO_ENDPOINT,
   port: MINIO_PORT,
   useSSL: MINIO_USE_SSL,
+
   accessKey: MINIO_ACCESS_KEY,
   secretKey: MINIO_SECRET_KEY,
+
+  // Penting: region ditentukan secara eksplisit
+  region: MINIO_REGION,
+
+  // Gunakan format URL /bucket/object
+  pathStyle: true,
 });
 
-
-// ==============================
+// =========================================================
 // UPLOAD URL
-// ==============================
+// =========================================================
 
 export async function getUploadUrl(
   bucket: string,
   objectName: string,
   expiresInSec = 300
-) {
+): Promise<string> {
   try {
-
     const url = await minioClient.presignedPutObject(
       bucket,
       objectName,
       expiresInSec
     );
 
-
-    return url.replace(
-      `http://${MINIO_ENDPOINT}:${MINIO_PORT}`,
-      PUBLIC_MINIO_URL!
-    );
-
+    return url;
 
   } catch (err) {
+    console.error("MinIO upload URL error:", err);
 
-    console.error(
-      "❌ MinIO upload URL error:",
-      err
-    );
-
-    throw new Error(
-      "Failed to generate upload URL"
-    );
+    throw new Error("Failed to generate upload URL");
   }
 }
 
-
-
-// ==============================
+// =========================================================
 // DOWNLOAD URL
-// ==============================
+// =========================================================
 
 export async function getDownloadUrl(
   bucket: string,
   objectName: string,
   expiresInSec = 300
-) {
+): Promise<string> {
   try {
-
-    const publicClient = new Client({
-
-      endPoint: new URL(
-        PUBLIC_MINIO_URL!
-      ).hostname,
-
-      port: 443,
-
-      useSSL: true,
-
-      accessKey: MINIO_ACCESS_KEY,
-
-      secretKey: MINIO_SECRET_KEY,
-
-    });
-
-
-    const url = await publicClient.presignedGetObject(
+    const url = await minioClient.presignedGetObject(
       bucket,
       objectName,
       expiresInSec
     );
 
-
     return url;
 
-
   } catch (err) {
+    console.error("MinIO download URL error:", err);
 
-    console.error(
-      "❌ MinIO download URL error:",
-      err
-    );
-
-    throw new Error(
-      "Failed to generate download URL"
-    );
-
+    throw new Error("Failed to generate download URL");
   }
 }
