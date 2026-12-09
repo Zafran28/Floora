@@ -1,7 +1,11 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useSupabaseClient } from "@supabase/auth-helpers-react";
+
+// Counter global agar tidak kembali ke awal saat komponen dibuat ulang
+let realtimeChannelCounter = 0;
 
 export function useSongStreamsRealtime(songId: number) {
   const supabase = useSupabaseClient();
@@ -11,37 +15,58 @@ export function useSongStreamsRealtime(songId: number) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!songId) return;
+    if (!songId) {
+      setStreams(0);
+      setUniqueUsers(0);
+      setLoading(false);
+      return;
+    }
 
-    // Fungsi async untuk fetch data
+    let isActive = true;
+
     const fetchStats = async () => {
       try {
-        setLoading(true);
         const { data, error } = await supabase
           .from("user_song_tracking")
           .select("user_id")
           .eq("song_id", songId);
 
+        if (!isActive) return;
+
         if (error) {
           console.error("Failed to fetch streams:", error);
-        } else if (data) {
-          setStreams(data.length); // total play
-          const unique = new Set(data.map((d) => d.user_id));
-          setUniqueUsers(unique.size); // jumlah user berbeda
+          return;
         }
-      } catch (err) {
-        console.error("Unexpected fetch error:", err);
+
+        if (data) {
+          setStreams(data.length);
+
+          const unique = new Set(data.map((item) => item.user_id));
+          setUniqueUsers(unique.size);
+        }
+      } catch (error) {
+        if (isActive) {
+          console.error("Unexpected fetch error:", error);
+        }
       } finally {
-        setLoading(false);
+        if (isActive) {
+          setLoading(false);
+        }
       }
     };
 
-    // Panggil fetch pertama kali
+    setLoading(true);
     fetchStats();
 
-    // Setup Realtime listener
+    // Identitas unik lintas instance komponen
+    realtimeChannelCounter += 1;
+
+    const channelName =
+      `song_tracking_${songId}_${Date.now()}_${realtimeChannelCounter}`;
+
+    // Daftarkan listener sebelum subscribe
     const channel = supabase
-      .channel(`song_tracking_${songId}`)
+      .channel(channelName)
       .on(
         "postgres_changes",
         {
@@ -51,14 +76,28 @@ export function useSongStreamsRealtime(songId: number) {
           filter: `song_id=eq.${songId}`,
         },
         () => {
-          fetchStats(); // refresh stats realtime
+          if (isActive) {
+            fetchStats();
+          }
         }
-      )
-      .subscribe();
+      );
 
-    // Cleanup function (sinkron)
+    channel.subscribe((status) => {
+      if (status === "CHANNEL_ERROR") {
+        console.error("Realtime channel error:", channelName);
+      }
+
+      if (status === "TIMED_OUT") {
+        console.error("Realtime channel timed out:", channelName);
+      }
+    });
+
     return () => {
-      supabase.removeChannel(channel);
+      isActive = false;
+
+      void supabase.removeChannel(channel).catch((error) => {
+        console.error("Channel cleanup error:", error);
+      });
     };
   }, [songId, supabase]);
 
