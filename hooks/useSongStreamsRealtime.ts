@@ -4,9 +4,6 @@
 import { useEffect, useState } from "react";
 import { useSupabaseClient } from "@supabase/auth-helpers-react";
 
-// Counter global agar tidak kembali ke awal saat komponen dibuat ulang
-let realtimeChannelCounter = 0;
-
 export function useSongStreamsRealtime(songId: number) {
   const supabase = useSupabaseClient();
 
@@ -22,7 +19,7 @@ export function useSongStreamsRealtime(songId: number) {
       return;
     }
 
-    let isActive = true;
+    let active = true;
 
     const fetchStats = async () => {
       try {
@@ -31,72 +28,81 @@ export function useSongStreamsRealtime(songId: number) {
           .select("user_id")
           .eq("song_id", songId);
 
-        if (!isActive) return;
+        if (!active) return;
 
         if (error) {
-          console.error("Failed to fetch streams:", error);
+          console.error("[Song Tracking] Fetch error:", error);
           return;
         }
 
-        if (data) {
-          setStreams(data.length);
+        const records = data ?? [];
+        const unique = new Set(records.map((item) => item.user_id));
 
-          const unique = new Set(data.map((item) => item.user_id));
-          setUniqueUsers(unique.size);
-        }
+        setStreams(records.length);
+        setUniqueUsers(unique.size);
       } catch (error) {
-        if (isActive) {
-          console.error("Unexpected fetch error:", error);
+        if (active) {
+          console.error("[Song Tracking] Unexpected error:", error);
         }
       } finally {
-        if (isActive) {
+        if (active) {
           setLoading(false);
         }
       }
     };
 
     setLoading(true);
-    fetchStats();
+    void fetchStats();
 
-    // Identitas unik lintas instance komponen
-    realtimeChannelCounter += 1;
+    // Buat channel baru untuk lagu ini.
+    const channelName = `song_tracking_${songId}_${Math.random()
+      .toString(36)
+      .slice(2)}`;
 
-    const channelName =
-      `song_tracking_${songId}_${Date.now()}_${realtimeChannelCounter}`;
+    const channel = supabase.channel(channelName);
 
-    // Daftarkan listener sebelum subscribe
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "user_song_tracking",
-          filter: `song_id=eq.${songId}`,
-        },
-        () => {
-          if (isActive) {
-            fetchStats();
-          }
+    // WAJIB: daftarkan callback sebelum subscribe.
+    channel.on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "user_song_tracking",
+        filter: `song_id=eq.${songId}`,
+      },
+      () => {
+        if (active) {
+          void fetchStats();
         }
-      );
+      }
+    );
 
-    channel.subscribe((status) => {
+    // Subscribe setelah semua callback didaftarkan.
+    channel.subscribe((status, error) => {
+      if (!active) return;
+
+      if (status === "SUBSCRIBED") {
+        console.info("[Song Tracking] Connected:", channelName);
+      }
+
       if (status === "CHANNEL_ERROR") {
-        console.error("Realtime channel error:", channelName);
+        console.error("[Song Tracking] Channel error:", error);
       }
 
       if (status === "TIMED_OUT") {
-        console.error("Realtime channel timed out:", channelName);
+        console.error("[Song Tracking] Timed out:", error);
+      }
+
+      if (status === "CLOSED") {
+        console.warn("[Song Tracking] Channel closed:", channelName);
       }
     });
 
     return () => {
-      isActive = false;
+      active = false;
 
       void supabase.removeChannel(channel).catch((error) => {
-        console.error("Channel cleanup error:", error);
+        console.error("[Song Tracking] Cleanup error:", error);
       });
     };
   }, [songId, supabase]);
